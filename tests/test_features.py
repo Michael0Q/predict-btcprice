@@ -32,17 +32,17 @@ def _make_df(n: int = 120, seed: int = 42) -> pd.DataFrame:
 # ── log_return 系 ─────────────────────────────────────────────────────────────
 
 class TestLogReturns:
-    def test_1d_matches_manual(self):
-        """log_return_1d[i] == log(close[i] / close[i-1])"""
+    def test_7d_matches_manual(self):
+        """log_return_7d[i] == log(close[i] / close[i-7])"""
         df = add_log_returns(_make_df())
-        for i in range(1, 10):
-            expected = np.log(df["close"].iloc[i] / df["close"].iloc[i - 1])
-            assert abs(df["log_return_1d"].iloc[i] - expected) < 1e-10
+        for i in range(7, 17):
+            expected = np.log(df["close"].iloc[i] / df["close"].iloc[i - 7])
+            assert abs(df["log_return_7d"].iloc[i] - expected) < 1e-10
 
     def test_nd_matches_manual(self):
         """log_return_Nd[i] == log(close[i] / close[i-N])"""
         df = add_log_returns(_make_df())
-        for n in [3, 7, 14, 30]:
+        for n in [14, 30, 60]:
             for i in range(n, n + 5):
                 expected = np.log(df["close"].iloc[i] / df["close"].iloc[i - n])
                 actual = df[f"log_return_{n}d"].iloc[i]
@@ -51,9 +51,9 @@ class TestLogReturns:
     def test_warmup_rows_are_nan(self):
         """先頭N行は NaN になる（前日データなし）"""
         df = add_log_returns(_make_df())
-        assert pd.isna(df["log_return_30d"].iloc[0])
-        assert pd.isna(df["log_return_30d"].iloc[29])
-        assert pd.notna(df["log_return_30d"].iloc[30])
+        assert pd.isna(df["log_return_60d"].iloc[0])
+        assert pd.isna(df["log_return_60d"].iloc[59])
+        assert pd.notna(df["log_return_60d"].iloc[60])
 
 
 # ── shift 方向（最重要：リーク防止の核心）────────────────────────────────────
@@ -62,7 +62,7 @@ class TestShiftDirection:
     def test_feature_shift_is_backward(self):
         """特徴量はすべて過去方向（shift(+N)）を参照していること。"""
         df = add_log_returns(_make_df())
-        for n in [1, 3, 7, 14, 30]:
+        for n in [7, 14, 30, 60]:
             for i in range(n, n + 5):
                 expected = np.log(df["close"].iloc[i] / df["close"].iloc[i - n])
                 actual = df[f"log_return_{n}d"].iloc[i]
@@ -108,7 +108,7 @@ class TestBuildFeatures:
         """
         df = _make_df(120)
         k = 80
-        warmup = 35  # 最長 rolling window（30日）+ バッファ
+        warmup = 65  # 最長 rolling window（60日）+ バッファ
 
         feat_full = build_features(df)
         feat_partial = build_features(df.iloc[:k].copy())
@@ -151,7 +151,7 @@ class TestSplitIntegrity:
     def test_no_date_overlap(self):
         """train と test の日付に重複がないこと。"""
         df = build_features(_make_df(120)).dropna(subset=FEATURE_COLS)
-        split = "2020-03-01"
+        split = "2020-04-01"
         train = df[df["date"] < split]
         test  = df[df["date"] >= split]
         overlap = set(train["date"]) & set(test["date"])
@@ -160,7 +160,7 @@ class TestSplitIntegrity:
     def test_train_ends_before_test_starts(self):
         """train の最終日 < test の初日であること。"""
         df = build_features(_make_df(120)).dropna(subset=FEATURE_COLS)
-        split = "2020-03-01"
+        split = "2020-04-01"
         train = df[df["date"] < split]
         test  = df[df["date"] >= split]
         assert train["date"].max() < test["date"].min()
@@ -168,7 +168,7 @@ class TestSplitIntegrity:
     def test_dates_monotonic_in_both_splits(self):
         """train・test ともに日付が単調増加であること（シャッフル禁止）。"""
         df = build_features(_make_df(120)).dropna(subset=FEATURE_COLS)
-        split = "2020-03-01"
+        split = "2020-04-01"
         train = df[df["date"] < split]
         test  = df[df["date"] >= split]
         assert train["date"].is_monotonic_increasing

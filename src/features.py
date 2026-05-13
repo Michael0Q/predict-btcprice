@@ -11,8 +11,8 @@ import pandas as pd
 # ── リターン系 ────────────────────────────────────────────────────────────────
 
 def add_log_returns(df: pd.DataFrame) -> pd.DataFrame:
-    """log return（1, 3, 7, 14, 30日）"""
-    for n in [1, 3, 7, 14, 30]:
+    """log return（7, 14, 30, 60日）"""
+    for n in [7, 14, 30, 60]:
         df[f"log_return_{n}d"] = np.log(df["close"] / df["close"].shift(n))
     return df
 
@@ -20,9 +20,9 @@ def add_log_returns(df: pd.DataFrame) -> pd.DataFrame:
 # ── ボラティリティ系 ──────────────────────────────────────────────────────────
 
 def add_rolling_volatility(df: pd.DataFrame) -> pd.DataFrame:
-    """log return の rolling std（7, 14, 30日）"""
+    """log return の rolling std（14, 21, 42日）"""
     log_ret = np.log(df["close"] / df["close"].shift(1))
-    for n in [7, 14, 30]:
+    for n in [14, 21, 42]:
         df[f"vol_{n}d"] = log_ret.rolling(n).std()
     return df
 
@@ -100,23 +100,23 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df = add_log_returns(df)
     df = add_rolling_volatility(df)
-    df = add_rsi(df)
+    df = add_rsi(df, period=28)
     df = add_macd(df)
-    df = add_bollinger_pct_b(df)
-    df = add_atr(df)
-    df = add_volume_ratio(df)
+    df = add_bollinger_pct_b(df, period=30)
+    df = add_atr(df, period=21)
+    df = add_volume_ratio(df, period=30)
     df = add_calendar_features(df)
     return df
 
 
 FEATURE_COLS = [
-    "log_return_1d", "log_return_3d", "log_return_7d", "log_return_14d", "log_return_30d",
-    "vol_7d", "vol_14d", "vol_30d",
-    "rsi_14",
+    "log_return_7d", "log_return_14d", "log_return_30d", "log_return_60d",
+    "vol_14d", "vol_21d", "vol_42d",
+    "rsi_28",
     "macd", "macd_signal", "macd_hist",
     "bb_pct_b",
-    "atr_14",
-    "volume_ratio_20",
+    "atr_21",
+    "volume_ratio_30",
     "dow_sin", "dow_cos",
     "month_sin", "month_cos",
 ]
