@@ -1,0 +1,30 @@
+{
+  "best_iteration": 5,
+  "val_logloss": 0.6812177945845996,
+  "feature_cols": [
+    "log_return_7d",
+    "log_return_14d",
+    "log_return_30d",
+    "log_return_60d",
+    "vol_14d",
+    "vol_21d",
+    "vol_42d",
+    "rsi_28",
+    "macd",
+    "macd_signal",
+    "macd_hist",
+    "bb_pct_b",
+    "bb_width",
+    "atr_21",
+    "close_vs_ema20",
+    "close_vs_ema200",
+    "ema20_vs_ema200",
+    "obv_rate_14d",
+    "volume_ratio_30",
+    "dow_sin",
+    "dow_cos",
+    "month_sin",
+    "month_cos"
+  ],
+  "params": "default"
+}
