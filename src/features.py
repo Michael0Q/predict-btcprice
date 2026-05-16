@@ -143,15 +143,10 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 FEATURE_COLS = [
-    "log_return_7d", "log_return_14d", "log_return_30d", "log_return_60d",
+    "log_return_30d",
     "vol_14d", "vol_21d", "vol_42d",
-    "rsi_28",
     "macd", "macd_signal", "macd_hist",
-    "bb_pct_b", "bb_width",
-    "atr_21",
-    "close_vs_ema20", "close_vs_ema200", "ema20_vs_ema200",
+    "ema20_vs_ema200",
     "obv_rate_14d",
-    "volume_ratio_30",
-    "dow_sin", "dow_cos",
-    "month_sin", "month_cos",
+    "month_cos",
 ]
