@@ -71,7 +71,37 @@ def add_atr(df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
     return df
 
 
+# ── EMA 乖離率系 ──────────────────────────────────────────────────────────────
+
+def add_ema_deviation(df: pd.DataFrame) -> pd.DataFrame:
+    """終値 vs EMA20/200 乖離率、および EMA20 vs EMA200 乖離率"""
+    ema_20  = df["close"].ewm(span=20,  adjust=False).mean()
+    ema_200 = df["close"].ewm(span=200, adjust=False).mean()
+    df["close_vs_ema20"]  = (df["close"] - ema_20)  / ema_20
+    df["close_vs_ema200"] = (df["close"] - ema_200) / ema_200
+    df["ema20_vs_ema200"] = (ema_20 - ema_200) / ema_200
+    return df
+
+
+# ── ボリンジャーバンド幅 ──────────────────────────────────────────────────────
+
+def add_bb_width(df: pd.DataFrame, period: int = 30, n_std: float = 2.0) -> pd.DataFrame:
+    """ボリンジャーバンド幅 = (upper - lower) / sma：バンドの収縮・拡張"""
+    sma = df["close"].rolling(period).mean()
+    std = df["close"].rolling(period).std()
+    df["bb_width"] = (2 * n_std * std) / sma.replace(0, np.nan)
+    return df
+
+
 # ── 出来高系 ──────────────────────────────────────────────────────────────────
+
+def add_obv_rate(df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
+    """OBV の N 日変化率：出来高の方向性トレンド"""
+    direction = np.sign(df["close"].diff())
+    obv = (direction * df["volume"]).cumsum()
+    df[f"obv_rate_{period}d"] = obv.pct_change(period)
+    return df
+
 
 def add_volume_ratio(df: pd.DataFrame, period: int = 20) -> pd.DataFrame:
     """出来高 / SMA(volume, 20)：直近の出来高が平均の何倍か"""
@@ -103,7 +133,10 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     df = add_rsi(df, period=28)
     df = add_macd(df)
     df = add_bollinger_pct_b(df, period=30)
+    df = add_bb_width(df, period=30)
     df = add_atr(df, period=21)
+    df = add_ema_deviation(df)
+    df = add_obv_rate(df, period=14)
     df = add_volume_ratio(df, period=30)
     df = add_calendar_features(df)
     return df
@@ -114,8 +147,10 @@ FEATURE_COLS = [
     "vol_14d", "vol_21d", "vol_42d",
     "rsi_28",
     "macd", "macd_signal", "macd_hist",
-    "bb_pct_b",
+    "bb_pct_b", "bb_width",
     "atr_21",
+    "close_vs_ema20", "close_vs_ema200", "ema20_vs_ema200",
+    "obv_rate_14d",
     "volume_ratio_30",
     "dow_sin", "dow_cos",
     "month_sin", "month_cos",
